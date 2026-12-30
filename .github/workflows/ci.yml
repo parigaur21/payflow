@@ -36,8 +36,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build images
         run: |
-          docker build -t $REGISTRY/payflow-backend:latest backend
-          docker build -t $REGISTRY/payflow-web:latest -f deploy/web.Dockerfile --build-context deploy=deploy frontend
+          label=org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} # links the package to this repository
+          docker build --label $label -t $REGISTRY/payflow-backend:latest backend
+          docker build --label $label -t $REGISTRY/payflow-web:latest -f deploy/web.Dockerfile --build-context deploy=deploy frontend
       - name: Scan backend image for known vulnerabilities
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with: { image: "ghcr.io/parigaur21/payflow-backend:latest", severity-cutoff: critical, only-fixed: true, output-format: table }
