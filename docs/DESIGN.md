@@ -57,7 +57,7 @@ flowchart LR
   API -. metrics and traces .-> OTEL[OpenTelemetry + Grafana]
 ```
 
-Kafka, Redis and OpenTelemetry are switched on by settings. Without them, notifications are written straight from the outbox and each app instance counts its own rate limits. The free live site runs this smaller setup.
+Kafka, Redis and OpenTelemetry are switched on by settings. Without them, notifications are written straight from the outbox and each app instance counts its own rate limits. This smaller setup fits free hosting.
 
 **Why one application?** A transfer changes two balances, a payment and the ledger. In one database this is a single transaction. Split across services it would need a saga and compensation logic, which this scale does not justify.
 
