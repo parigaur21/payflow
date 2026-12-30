@@ -1,0 +1,73 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "25", cache: maven }
+      - run: mvn -B verify # starts PostgreSQL, Kafka and Redis with Testcontainers
+        working-directory: backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  kubernetes:
+    name: Images and Kubernetes
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    env: { REGISTRY: ghcr.io/parigaur21 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build images
+        run: |
+          docker build -t $REGISTRY/payflow-backend:latest backend
+          docker build -t $REGISTRY/payflow-web:latest -f deploy/web.Dockerfile --build-context deploy=deploy frontend
+      - name: Scan backend image for known vulnerabilities
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { image: "ghcr.io/parigaur21/payflow-backend:latest", severity-cutoff: critical, only-fixed: true, output-format: table }
+      - name: Scan web image for known vulnerabilities
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { image: "ghcr.io/parigaur21/payflow-web:latest", severity-cutoff: critical, only-fixed: true, output-format: table }
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with: { cluster_name: payflow }
+      - name: Deploy to a real cluster and test it
+        run: |
+          kind load docker-image $REGISTRY/payflow-backend:latest $REGISTRY/payflow-web:latest --name payflow
+          kubectl create namespace payflow
+          kubectl -n payflow create secret generic payflow-secrets \
+            --from-literal=DB_PASSWORD=$(openssl rand -hex 16) --from-literal=JWT_SECRET=$(openssl rand -hex 32)
+          kubectl kustomize deploy/k8s | sed 's/image: ghcr.io.*/&\n        imagePullPolicy: Never/' | kubectl apply -f -
+          kubectl -n payflow rollout status statefulset/postgres deployment/redis deployment/backend deployment/web --timeout=240s
+          kubectl -n payflow port-forward service/web 3000:80 &
+          sleep 3
+          node deploy/smoke.mjs http://localhost:3000
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl -n payflow get pods -o wide || true
+          kubectl -n payflow logs -l app=backend --tail=80 || true
+      - name: Publish images
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          for name in backend web; do
+            docker tag $REGISTRY/payflow-$name:latest $REGISTRY/payflow-$name:${{ github.sha }}
+            docker push $REGISTRY/payflow-$name:${{ github.sha }}
+            docker push $REGISTRY/payflow-$name:latest
+          done

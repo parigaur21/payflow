@@ -1,0 +1,23 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+
+    # Look the address up again every 10 seconds, so a restarted backend is found.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+    location /api/ {
+        set $backend ${BACKEND_URL};
+        proxy_pass $backend;
+        proxy_set_header Host $host;
+        # Replaces whatever the caller sent, so rate limits cannot be dodged with a fake address.
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

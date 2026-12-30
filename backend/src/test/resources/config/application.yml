@@ -1,0 +1,5 @@
+# Added on top of the main settings during tests.
+payflow:
+  rate-limit:
+    auth-per-minute: 100000
+    payments-per-minute: 100000

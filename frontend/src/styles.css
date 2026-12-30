@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eef3f1, #0c1512);
+  --card: light-dark(#fff, #14211c);
+  --ink: light-dark(#10231c, #e4eeea);
+  --soft: light-dark(#52655d, #9db0a8);
+  --line: light-dark(#d5dfda, #29392f);
+  --green: light-dark(#0b6e4f, #4cc79a);
+  --on-green: light-dark(#fff, #06251a);
+  --red: light-dark(#a83222, #ff9c8c);
+  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+h2 { font-size: 1.1rem; }
+ul { list-style: none; }
+small { display: block; color: var(--soft); font-size: 0.85rem; }
+.error, small.error { color: var(--red); }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+button { font: inherit; border-radius: 8px; border: 1px solid transparent; padding: 0.6rem 1rem; min-height: 44px; cursor: pointer; background: none; color: inherit; }
+button:disabled { opacity: 0.6; cursor: progress; }
+.main { background: var(--green); color: var(--on-green); font-weight: 600; }
+.danger { background: var(--red); color: var(--card); font-weight: 600; }
+.quiet { color: var(--green); font-weight: 600; padding-inline: 0.5rem; }
+.quiet:hover { text-decoration: underline; }
+.tab[aria-current] { border-color: var(--line); background: var(--card); font-weight: 600; }
+
+.field { display: grid; gap: 0.25rem; }
+label { font-weight: 600; font-size: 0.92rem; }
+input { font: inherit; padding: 0.6rem 0.75rem; min-height: 44px; width: 100%; border: 1px solid var(--soft); border-radius: 8px; background: var(--page); color: inherit; }
+input[aria-invalid] { border-color: var(--red); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; }
+form.card { display: grid; gap: 0.9rem; align-content: start; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.15rem; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem clamp(1rem, 4vw, 2.5rem); border-bottom: 1px solid var(--line); }
+.who { margin-left: auto; overflow-wrap: anywhere; }
+footer { padding: 2rem 1rem; text-align: center; color: var(--soft); font-size: 0.9rem; }
+
+.login { min-height: 100dvh; display: grid; gap: 2rem 4rem; align-content: center; align-items: center; max-width: 62rem; margin: auto; padding: 1.5rem; }
+.login section { display: grid; gap: 1rem; }
+.login h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+
+.wallet, .admin { grid-template-columns: minmax(0, 1fr); max-width: 70rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem); display: grid; gap: 1.25rem; }
+.balance h1 { font-size: 1rem; color: var(--soft); font-weight: 600; }
+.balance .amount { font-size: clamp(2.4rem, 9vw, 4rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.balance [role='status'] { color: var(--green); font-weight: 600; min-height: 1.5em; }
+.forms { display: grid; gap: 1.25rem; }
+.history li, .notes li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.history h2, .notes h2, .admin h2 { margin-bottom: 0.6rem; }
+.numbers { text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.in { color: var(--green); font-weight: 700; }
+.out { font-weight: 700; }
+.tag { font-size: 0.78rem; border: 1px solid var(--line); border-radius: 6px; padding: 0.1rem 0.4rem; color: var(--soft); }
+
+.admin h1 { font-size: 1.3rem; }
+.admin .card > p { margin: 0.4rem 0 1rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.5rem 0.75rem 0.5rem 0; border-top: 1px solid var(--line); white-space: nowrap; }
+th { border: 0; color: var(--soft); font-size: 0.85rem; }
+.right { text-align: right; }
+
+@media (min-width: 52rem) {
+  .login { grid-template-columns: 1.2fr 1fr; }
+  .forms { grid-template-columns: 1fr 1fr; }
+  .wallet { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+  .balance, .forms { grid-column: 1 / -1; }
+}

@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: payflow
+  threads:
+    virtual:
+      enabled: true # cheap threads, since requests mostly wait for the database
+  datasource:
+    # In production, DATABASE_URL (as given by Neon) is used instead. See DatabaseUrl.
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/payflow}
+    username: ${DB_USER:payflow}
+    password: ${DB_PASSWORD:payflow_dev}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 500ms
+      connect-timeout: 500ms
+      repositories:
+        enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 5000
+    consumer:
+      group-id: payflow-notifications
+      auto-offset-reset: earliest
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+management:
+  # Metrics and traces go to OpenTelemetry only when OTEL_ENABLED=true.
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_ENABLED:false}
+        url: ${OTEL_URL:http://localhost:4318}/v1/metrics
+        step: 10s
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_URL:http://localhost:4318}/v1/traces
+  tracing:
+    export:
+      enabled: ${OTEL_ENABLED:false}
+    sampling:
+      probability: 1.0
+  observations:
+    enable:
+      tasks.scheduled: false # the outbox looks for work every second, which would bury useful traces
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    redis:
+      enabled: false # Redis is optional, so it must not mark the app as down
+payflow:
+  jwt:
+    # At least 32 characters. If empty, a random key is made at startup (local use only).
+    secret: ${JWT_SECRET:}
+    lifetime: 1h
+  admin:
+    # If both are set, this admin user is created at startup.
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  kafka:
+    enabled: ${KAFKA_ENABLED:false} # false: notifications are written directly from the outbox
+  rate-limit:
+    redis: ${REDIS_ENABLED:false} # false: each app instance counts on its own
+    auth-per-minute: ${AUTH_PER_MINUTE:20}
+    payments-per-minute: ${PAYMENTS_PER_MINUTE:30}
+    # Header holding the caller's IP. Set it only behind a proxy that overwrites the header.
+    client-ip-header: ${CLIENT_IP_HEADER:}
+  outbox:
+    poll-delay: 1s
+  reconciliation:
+    cron: "0 30 2 * * *"

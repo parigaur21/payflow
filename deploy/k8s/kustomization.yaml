@@ -1,0 +1,15 @@
+# kubectl create namespace payflow
+# kubectl -n payflow create secret generic payflow-secrets \
+#   --from-literal=DB_PASSWORD=... --from-literal=JWT_SECRET=... (32 characters or more)
+# kubectl apply -k deploy/k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: payflow
+resources: [data.yaml, backend.yaml, web.yaml]
+images:
+  - name: payflow-backend
+    newName: ghcr.io/parigaur21/payflow-backend
+    newTag: latest
+  - name: payflow-web
+    newName: ghcr.io/parigaur21/payflow-web
+    newTag: latest
