@@ -35,7 +35,8 @@ class KafkaAndRedisTest {
         @Bean
         @ServiceConnection
         KafkaContainer kafka() {
-            return new KafkaContainer("apache/kafka-native:4.1.0");
+            // The start script is sometimes still being copied when the container runs it (exit code 126).
+            return new KafkaContainer("apache/kafka-native:4.1.0").withStartupAttempts(3);
         }
 
         @Bean
