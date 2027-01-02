@@ -2,6 +2,8 @@
 
 A digital wallet that never pays twice. Built with Java, Spring Boot, React and PostgreSQL. It uses test money only.
 
+**Live demo:** https://payflow-eta-five.vercel.app (the first request after a quiet spell takes about 10 seconds)
+
 [![CI](https://github.com/parigaur21/payflow/actions/workflows/ci.yml/badge.svg)](https://github.com/parigaur21/payflow/actions/workflows/ci.yml)
 
 ## What it does
