@@ -73,4 +73,4 @@ Tests: `mvn -f backend/pom.xml test` and `npm --prefix frontend test`. The backe
 
 **Kubernetes:** the steps are at the top of [kustomization.yaml](deploy/k8s/kustomization.yaml). CI deploys to a real cluster and tests it on every push.
 
-**Vercel and Neon:** [vercel.json](vercel.json) runs the React app and the backend container in one project. Set `DATABASE_URL`, `JWT_SECRET` (32 characters or more), `CLIENT_IP_HEADER=x-forwarded-for` and `DB_POOL_SIZE=5`, and optionally `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+**Vercel and Neon:** [vercel.json](vercel.json) runs the React app and the backend container in one project. Set `DATABASE_URL` (the Neon integration does this), `CLIENT_IP_HEADER=x-forwarded-for` and `DB_POOL_SIZE=5`. `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are optional.

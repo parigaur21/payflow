@@ -68,7 +68,7 @@ management:
       enabled: false # Redis is optional, so it must not mark the app as down
 payflow:
   jwt:
-    # At least 32 characters. If empty, a random key is made at startup (local use only).
+    # Optional, at least 32 characters. If empty, the app makes a key and keeps it in the database.
     secret: ${JWT_SECRET:}
     lifetime: 1h
   admin:

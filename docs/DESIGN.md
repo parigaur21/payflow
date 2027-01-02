@@ -94,6 +94,7 @@ The Java code will check these too, to give clear errors. The database is the la
 - Passwords are stored as BCrypt hashes. A wrong password and an unknown email get the same reply.
 - The user and their wallet are created in one transaction, so neither exists alone.
 - Login returns a JWT signed with HS256 that lasts one hour. It holds only the user id and role, because anyone holding a token can read it.
+- The signing key comes from `JWT_SECRET`. Without it, the app makes a random key once and stores it in the database. The trade-off: anyone who can read the database could forge tokens, so a larger system would keep the key in a secrets manager.
 - The wallet is found from the user id in the token, never from the URL, so one user cannot ask for another's.
 - **Trade-off:** no session lookup is needed, but a stolen token works until it expires. Refresh tokens and logout are not built.
 - Login and sign-up are limited to 20 requests a minute per IP address, and payments to 30 a minute per user.

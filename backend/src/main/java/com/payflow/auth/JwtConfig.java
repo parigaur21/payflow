@@ -2,12 +2,13 @@ package com.payflow.auth;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.Base64;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -21,14 +22,15 @@ class JwtConfig {
 
     static final String ISSUER = "payflow";
 
+    /**
+     * Uses JWT_SECRET if it is set. Otherwise the app makes a random key once and keeps it in the
+     * database, so logins survive restarts and every running copy accepts the same tokens.
+     */
     @Bean
-    SecretKey jwtKey(JwtProperties properties) {
+    SecretKey jwtKey(JwtProperties properties, JdbcTemplate db) {
         byte[] bytes;
         if (properties.secret() == null || properties.secret().isBlank()) {
-            LoggerFactory.getLogger(JwtConfig.class)
-                    .warn("JWT_SECRET is not set. Using a random key, so logins stop working after a restart.");
-            bytes = new byte[32];
-            new SecureRandom().nextBytes(bytes);
+            bytes = Base64.getDecoder().decode(storedKey(db));
         } else {
             bytes = properties.secret().getBytes(StandardCharsets.UTF_8);
             if (bytes.length < 32) {
@@ -36,6 +38,15 @@ class JwtConfig {
             }
         }
         return new SecretKeySpec(bytes, "HmacSHA256");
+    }
+
+    /** Safe when several copies start together: only the first insert wins, and all read that row. */
+    private static String storedKey(JdbcTemplate db) {
+        byte[] random = new byte[32];
+        new SecureRandom().nextBytes(random);
+        db.update("INSERT INTO app_secrets (name, value) VALUES ('jwt', ?) ON CONFLICT DO NOTHING",
+                Base64.getEncoder().encodeToString(random));
+        return db.queryForObject("SELECT value FROM app_secrets WHERE name = 'jwt'", String.class);
     }
 
     @Bean
